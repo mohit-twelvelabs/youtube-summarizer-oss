@@ -7,7 +7,7 @@ https://github.com/user-attachments/assets/670678a7-4ce2-4f6d-9f25-a4421309071e
 
 
 
-A Chrome extension that generates concise summaries of YouTube videos using AI. Supports multiple AI providers including OpenAI, Google AI, and OpenRouter.
+A Chrome extension that generates concise summaries of YouTube videos using AI. Supports multiple AI providers including OpenAI, Google AI, OpenRouter, and TwelveLabs (Pegasus).
 
 ## Features
 
@@ -33,6 +33,10 @@ That's it! No need to extract the ZIP or click any buttons.
 2. Select your preferred AI provider
 3. Enter your API key
 4. Optional: Select a specific model from the available options
+
+### TwelveLabs (Pegasus)
+
+Most providers summarize the video's transcript. **TwelveLabs (Pegasus)** is different: it watches the actual video (frames + audio), so it works even on videos with no captions and can describe things that are shown but never spoken. Select it as your provider and paste a TwelveLabs API key. You can grab a free key at [twelvelabs.io](https://twelvelabs.io) — there's a generous free tier.
 
 ## Usage
 

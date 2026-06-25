@@ -92,17 +92,22 @@ export const SummaryButton: React.FC = () => {
       setError(null);
       setStreamedText("");
 
-      const subtitles = await extractSubtitles();
-      if (!subtitles) {
-        throw new Error("Could not extract subtitles from this video");
-      }
-
       if (!selectedProvider) {
         throw new Error("Please select an AI provider in settings");
       }
 
       if (!selectedProvider.isLocal && !apiKey) {
         throw new Error("Please configure your API key in settings");
+      }
+
+      // Pegasus analyzes the video itself, so it doesn't need a transcript.
+      let subtitles = "";
+      if (!selectedProvider.isTwelveLabs) {
+        const extracted = await extractSubtitles();
+        if (!extracted) {
+          throw new Error("Could not extract subtitles from this video");
+        }
+        subtitles = extracted;
       }
 
       const providerWithModel = {

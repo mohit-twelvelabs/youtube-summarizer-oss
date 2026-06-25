@@ -1,6 +1,7 @@
 import type { AIProvider } from "../../shared/config";
 import { proxyFetch, proxyFetchStream } from "../../shared/utils/proxy";
 import { fetchGoogleAIModels } from "../../shared/utils/googleAI";
+import { extractVideoUrl, streamPegasusAnalysis } from "./twelvelabs";
 
 interface Message {
   role: "user" | "assistant" | "system";
@@ -27,6 +28,30 @@ export interface AIModel {
 interface ModelsResponse {
   data?: any[];
   models?: any[];
+}
+
+// Pegasus reads the actual video rather than a text transcript, so its summary
+// and chat both reduce to "analyze this video URL with a prompt". This builds
+// that prompt, resolves the current video's direct media URL, and streams.
+async function* streamPegasus(
+  provider: AIProvider,
+  prompt: string
+): AsyncGenerator<string, void, unknown> {
+  const { apiKey } = await chrome.storage.sync.get(["apiKey"]);
+  if (!apiKey) {
+    throw new Error(
+      "API key not found. Please set your TwelveLabs API key in the extension settings."
+    );
+  }
+
+  const videoUrl = await extractVideoUrl();
+  if (!videoUrl) {
+    throw new Error(
+      "Could not resolve a direct video URL for Pegasus to analyze."
+    );
+  }
+
+  yield* streamPegasusAnalysis(prompt, videoUrl, provider, apiKey);
 }
 
 async function* streamCompletion(
@@ -102,9 +127,12 @@ Formatting rules:
 Be direct and concise. Do not use introductory phrases like "Here's a summary" or "Let me summarize".`;
 
   try {
-    for await (const token of streamCompletion(provider, [
-      { role: "user", content: prompt },
-    ])) {
+    // Pegasus watches the video directly, so it ignores the transcript and
+    // answers the prompt from the video itself.
+    const tokens = provider.isTwelveLabs
+      ? streamPegasus(provider, prompt)
+      : streamCompletion(provider, [{ role: "user", content: prompt }]);
+    for await (const token of tokens) {
       yield token;
     }
   } catch (error) {
@@ -132,6 +160,15 @@ If the user asks something that isn't covered in the summary, you can say so whi
   const messages = [systemMessage, ...chatHistory, userMessage];
 
   try {
+    if (provider.isTwelveLabs) {
+      // Re-analyze the video to answer the follow-up, anchoring the model with
+      // the summary it already produced so the chat stays consistent.
+      const prompt = `Based on this YouTube video and the summary below, answer the user's question. Be direct and concise.\n\nSummary:\n${summary}\n\nQuestion: ${question}`;
+      for await (const token of streamPegasus(provider, prompt)) {
+        yield token;
+      }
+      return;
+    }
     for await (const token of streamCompletion(provider, messages)) {
       yield token;
     }

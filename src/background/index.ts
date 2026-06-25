@@ -84,7 +84,14 @@ chrome.runtime.onConnect.addListener((port) => {
 
               const parsed = JSON.parse(trimmedLine);
               if (parsed.choices?.[0]?.delta?.content) {
+                // OpenAI-compatible providers
                 port.postMessage({ chunk: parsed.choices[0].delta.content });
+              } else if (
+                parsed.event_type === "text_generation" &&
+                parsed.text
+              ) {
+                // TwelveLabs Pegasus streams newline-delimited JSON events
+                port.postMessage({ chunk: parsed.text });
               }
             } catch (e) {
               console.warn("Failed to parse streaming response line:", e);

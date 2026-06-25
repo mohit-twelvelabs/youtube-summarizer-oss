@@ -7,6 +7,10 @@ export interface AIProvider {
   customBaseUrl?: string;
   supportsModelList?: boolean;
   requiresModelInput?: boolean;
+  // TwelveLabs Pegasus analyzes the actual video instead of the transcript,
+  // so it uses a different request/response shape than the OpenAI-compatible
+  // providers above. This flag opts that provider into the dedicated path.
+  isTwelveLabs?: boolean;
 }
 
 export const providers: AIProvider[] = [
@@ -49,6 +53,12 @@ export const providers: AIProvider[] = [
     model: "default",
     isLocal: true,
     supportsModelList: true,
+  },
+  {
+    name: "TwelveLabs (Pegasus)",
+    baseUrl: "https://api.twelvelabs.io/v1.3",
+    model: "pegasus1.5",
+    isTwelveLabs: true,
   },
   {
     name: "Other OpenAI Compatible",
